@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UIL | BRM Distributor Network Map</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:#17283b}#map{position:absolute;inset:0}
+.panel{position:absolute;z-index:4;top:15px;left:15px;width:340px;max-height:calc(100vh - 30px);overflow:auto;background:#fffffff2;backdrop-filter:blur(10px);border:1px solid #d9e2eb;border-radius:16px;padding:16px;box-shadow:0 12px 36px #10243a35}
+.brand{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#5d7084}.title{font-size:22px;font-weight:800;color:#10243a;margin:5px 0}.sub{font-size:12px;color:#637589}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:13px 0}.stat{background:#eef3f8;border-radius:9px;padding:8px;text-align:center}.stat b{display:block;font-size:19px}.stat span{font-size:10px;color:#65778a;font-weight:700}
+label{display:block;margin:10px 0 5px;font-size:10px;font-weight:800;letter-spacing:.5px;color:#526579;text-transform:uppercase}select,button{width:100%;padding:9px;border:1px solid #d4dee8;border-radius:8px;background:#fff;color:#24384c;font-weight:650;font-size:12px}button{margin-top:7px;background:#102b45;color:white;border:0;cursor:pointer}.secondary{background:#edf2f7;color:#263d54;border:1px solid #d6e0e9}.toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:11px}.toggle button{margin:0;background:#edf2f7;color:#526579}.toggle button.active{background:#102b45;color:white}
+.legend{display:flex;gap:14px;margin-top:12px;font-size:11px;color:#536579}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.footer{border-top:1px solid #e1e8ef;margin-top:12px;padding-top:9px;font-size:10px;line-height:1.45;color:#68798a}.marker{display:flex;align-items:center;gap:4px;white-space:nowrap;transform:translate(-6px,-50%);filter:drop-shadow(0 2px 3px #0006);cursor:pointer}.pin{width:13px;height:13px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #17334d}.marker span{background:#fff;border:1px solid #d5dfe8;border-radius:5px;padding:3px 5px;font-size:10px;font-weight:800;color:#1b2e42}
+.maplibregl-popup-content{border-radius:10px;padding:12px 14px;min-width:190px;font-family:Segoe UI,Arial}.pt{font-weight:800;font-size:14px;margin-bottom:5px}.pr{font-size:11px;color:#526579;margin:3px 0}.pl{display:inline-block;margin-top:7px;color:#1768b4;font-weight:800;font-size:12px;text-decoration:none}
+#status{position:absolute;right:12px;bottom:12px;z-index:3;background:#fffffff0;border-radius:7px;padding:7px 9px;font-size:10px;color:#617488}
+.territory-heading{position:absolute;z-index:3;top:18px;left:50%;transform:translateX(-50%);max-width:calc(100% - 390px);min-width:330px;background:#102b45ee;color:#fff;border:1px solid #ffffff55;border-radius:12px;padding:10px 18px;text-align:center;box-shadow:0 8px 25px #10243a45;pointer-events:none}
+.territory-heading strong{display:block;font-size:16px;letter-spacing:.4px}.territory-heading small{display:block;margin-top:4px;font-size:10px;line-height:1.55;color:#d9e6f2}
+@media(max-width:650px){.territory-heading{top:calc(48vh + 18px);max-width:calc(100% - 20px);padding:8px 12px}}
+@media(max-width:650px){.panel{left:10px;top:10px;width:calc(100% - 20px);max-height:48vh;padding:12px}.title{font-size:19px}.stats{margin:8px 0}}
+</style></head><body><div id="map"></div>
+<div class="panel">
+<div class="brand">UNITED INDUSTRIES LIMITED · ISLAMABAD AREA</div>
+<div class="title">Distributor Network</div><div class="sub">BRM | Before &amp; After Expansion View</div>
+<div class="stats"><div class="stat"><b>17</b><span>Distributors</span></div><div class="stat"><b>5</b><span>Old</span></div><div class="stat"><b>12</b><span>New</span></div></div>
+<div class="toggle"><button id="before">BEFORE</button><button id="after" class="active">AFTER</button></div>
+<label>Area</label><select id="area"><option value="all">All Areas</option><option>ISLAMABAD</option></select>
+<label>Territory</label><select id="territory"><option value="all">All Territories</option></select>
+<label>TSM / TSO</label><select id="tso"><option value="all">All TSM / TSO</option></select>
+<label>Town</label><select id="town"><option value="all">All Towns</option></select>
+<button id="fly">Fly to Selected View</button><button class="secondary" id="wide">Wide Network View</button><button class="secondary" id="reset">Reset Filters</button>
+<div class="legend"><span><i class="dot" style="background:#2476d2"></i>OLD</span><span><i class="dot" style="background:#18a66a"></i>NEW</span></div>
+<div class="footer">Prepared for BRM by <b>AAMIR SHAHZAD (ASM) ISB</b><br>Satellite imagery requires internet access. Pins use supplied coordinates. Hazro is mapped to Fawara Chowk / TMA area. Attock retains the coordinates supplied in the final mapping list.</div>
+</div><div id="territoryHeading" class="territory-heading" style="display:none"><strong></strong><small></small></div><div id="status">Loading satellite imagery…</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const rows=[
+["Mehmood Trader","ISLAMABAD TTY","ISLAMABAD","Mahtab Ahmad","TSM","OLD",33.636962,73.105597,1244,78,"NONE-BASE"],
+["AM Enterprises","ISLAMABAD TTY","NANKARI","Mahtab Ahmad","TSM","NEW",33.614204,73.053445,19,6,"NONE-BASE"],
+["Zahid Marketing","ISLAMABAD TTY","ISLAMABAD SECTOR","Mahtab Ahmad","TSM","NEW",33.615271,73.135428,null,null,"NONE-BASE"],
+["HS Traders","Rawalpindi City TTY","Rawalpindi City","Faisal Mehmood","TSM","NEW",33.638742,73.030516,977,31,"NONE-BASE"],
+["Fiaz Ghee Hub","Rawalpindi City TTY","Kalar Syedaan","Faisal Mehmood","TSM","NEW",33.413590,73.377931,71,6,"EXPENTION"],
+["Faisal Traders","Rawalpindi City TTY","Kahuta","Faisal Mehmood","TSM","NEW",33.593170,73.374203,32,2.5,"EXPENTION"],
+["ABDUL RAFAY TRADERS","Rawalpindi Cantt TTY","Rawalpindi Cantt","Saad Ikram Abbasi","TSO","NEW",33.575689,73.031635,843,13,"NONE-BASE"],
+["Hayat & Sons","Rawalpindi Cantt TTY","Chakri","Saad Ikram Abbasi","TSO","OLD",33.305279,72.773903,90,11,"EXPENTION"],
+["Madinah Traders","Rawalpindi Cantt TTY","Mandra","Saad Ikram Abbasi","TSO","NEW",33.3619463,73.2420908,30,10,"EXPENTION"],
+["Baba Enterprisese","Wah Cantt TTY","Wah Cantt","Moazzam Husssian Shah","TSO","NEW",33.751405,72.774803,71,5,"EXPENTION"],
+["Al Basit Traders","Wah Cantt TTY","Pindi Ghaib","Moazzam Husssian Shah","TSO","OLD",33.315185,72.550403,205,13,"NONE-BASE"],
+["HR Traders","Wah Cantt TTY","Fathe Jhang","Moazzam Husssian Shah","TSO","NEW",33.586344,72.852704,176,5,"EXPENTION"],
+["Friends Enterprises","Wah Cantt TTY","Taxila","Moazzam Husssian Shah","TSO","NEW",33.75566644,72.75891836,30,2.5,"EXPENTION"],
+["Yousafzai Treaders","Wah Cantt TTY","Hazro","Moazzam Husssian Shah","TSO","NEW",33.911398,72.487746,192,2.5,"EXPENTION"],
+["Swabi Traders","Wah Cantt TTY","Attock","Moazzam Husssian Shah","TSO","OLD",33.793873,72.360320,190,2.5,"EXPENTION"],
+["Saim & Brothers","Wah Cantt TTY","Jand","Moazzam Husssian Shah","TSO","NEW",33.43502442,72.01930124,30,2.5,"EXPENTION"],
+["Jabir Karyana Store","Wah Cantt TTY","Ghazi Tarbela","Moazzam Husssian Shah","TSO","OLD",34.016546,72.656695,null,2.5,"EXPENTION"]
+].map((r,i)=>({name:r[0],territory:r[1],town:r[2],tso:r[3],role:r[4],status:r[5],lat:r[6],lon:r[7],shops:r[8],ams:r[9],townType:r[10],id:i}));
+const colors={OLD:"#2476d2",NEW:"#18a66a"};
+const map=new maplibregl.Map({container:"map",style:{version:8,sources:{sat:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,attribution:"Tiles © Esri"}},layers:[{id:"sat",type:"raster",source:"sat"}]},center:[72.78,33.58],zoom:7.2,pitch:48,bearing:-15});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");
+let mode="after",markers=[];
+const $=id=>document.getElementById(id);
+function unique(a){return [...new Set(a)].sort()}
+function fillSelect(id,vals,allLabel){let el=$(id),old=el.value;el.innerHTML=`<option value="all">${allLabel}</option>`+vals.map(v=>`<option>${v}</option>`).join("");if(vals.includes(old))el.value=old}
+function filtered(){return rows.filter(r=>(mode==="after"||r.status==="OLD")&&($("territory").value==="all"||r.territory===$("territory").value)&&($("tso").value==="all"||r.tso===$("tso").value)&&($("town").value==="all"||r.town===$("town").value))}
+function refreshDropdowns(changed){
+let base=rows;
+if(changed!=="territory")fillSelect("territory",unique(base.map(r=>r.territory)),"All Territories");
+base=base.filter(r=>$("territory").value==="all"||r.territory===$("territory").value);
+if(changed!=="tso")fillSelect("tso",unique(base.map(r=>r.tso)),"All TSM / TSO");
+base=base.filter(r=>$("tso").value==="all"||r.tso===$("tso").value);
+fillSelect("town",unique(base.map(r=>r.town)),"All Towns");
+}
+function updateTerritoryHeading(){
+ const t=$("territory").value, town=$("town").value, box=$("territoryHeading");
+ if(t==="all"){box.style.display="none";return;}
+ const selected=rows.filter(r=>r.territory===t&&(town==="all"||r.town===town));
+ if(!selected.length){box.style.display="none";return;}
+ const rec=selected[0], numericShops=selected.reduce((sum,r)=>sum+(Number.isFinite(r.shops)?r.shops:0),0);
+ const numericAms=selected.reduce((sum,r)=>sum+(Number.isFinite(r.ams)?r.ams:0),0);
+ const shopsPending=selected.some(r=>r.shops===null);
+ box.style.display="block";
+ box.querySelector("strong").textContent=town==="all"?t:(t+" · "+town);
+ box.querySelector("small").innerHTML=`${rec.role}: ${rec.tso} &nbsp; | &nbsp; Towns: ${unique(selected.map(r=>r.town)).length} &nbsp; | &nbsp; Distributors: ${selected.length}<br>Total Shops: ${numericShops.toLocaleString()}${shopsPending?" + pending":""} &nbsp; | &nbsp; AMS: ${numericAms.toLocaleString()}`;
+}
+function draw(){
+updateTerritoryHeading();
+markers.forEach(m=>m.remove());markers=[];
+filtered().forEach(r=>{
+let el=document.createElement("div");el.className="marker";
+let pin=document.createElement("i");pin.className="pin";pin.style.background=colors[r.status];
+let label=document.createElement("span");label.textContent=r.name;el.append(pin,label);
+let display=[r.lon,r.lat];
+/* Attock retains the coordinates supplied in the final mapping list. */
+let marker=new maplibregl.Marker({element:el,anchor:"center"}).setLngLat(display).setPopup(new maplibregl.Popup({offset:12}).setHTML(`<div class="pt">${r.name}</div><div class="pr"><b>Town:</b> ${r.town}</div><div class="pr"><b>Territory:</b> ${r.territory}</div><div class="pr"><b>TSM / TSO:</b> ${r.tso}</div><div class="pr"><b>Status:</b> ${r.status}</div><div class="pr"><b>${r.role}:</b> ${r.tso}</div><div class="pr"><b>Total Shops:</b> ${r.shops===null?"PENDING":r.shops}</div><div class="pr"><b>AMS:</b> ${r.ams===null?"PENDING":r.ams}</div><div class="pr"><b>Town Type:</b> ${r.townType}</div><div class="pr"><b>Coordinates:</b> ${r.lat}, ${r.lon}</div><a class="pl" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lon}">Open in Google Maps ↗</a>`)).addTo(map);markers.push(marker);
+});
+$("status").textContent=`Showing ${filtered().length} of ${rows.length} distributors · ${mode.toUpperCase()} view`;
+}
+function fly(){
+let a=filtered();if(!a.length)return;
+if(a.length===1){map.flyTo({center:[a[0].lon,a[0].lat],zoom:14.2,pitch:58,bearing:-18,duration:4200});return}
+let b=new maplibregl.LngLatBounds();a.forEach(r=>b.extend([r.lon,r.lat]));map.fitBounds(b,{padding:{top:90,bottom:80,left:370,right:70},maxZoom:12.5,duration:4200,pitch:52,bearing:-15});
+}
+function setMode(m){mode=m;$("before").classList.toggle("active",m==="before");$("after").classList.toggle("active",m==="after");draw();fly()}
+$("before").onclick=()=>setMode("before");$("after").onclick=()=>setMode("after");
+["territory","tso","town"].forEach(id=>$(id).onchange=()=>{refreshDropdowns(id);draw();fly()});
+$("fly").onclick=fly;
+$("wide").onclick=()=>{map.flyTo({center:[72.78,33.58],zoom:7.2,pitch:48,bearing:-15,duration:4200});};
+$("reset").onclick=()=>{$("territory").value="all";$("tso").value="all";$("town").value="all";refreshDropdowns("");draw();map.flyTo({center:[72.78,33.58],zoom:7.2,pitch:48,bearing:-15,duration:3500});};
+map.on("load",()=>{refreshDropdowns("");draw();$("status").textContent="Satellite map loaded";});
+map.on("error",e=>{if(e&&e.sourceId==="sat")$("status").textContent="Satellite tiles unavailable on this network";});
+</script></body></html>
