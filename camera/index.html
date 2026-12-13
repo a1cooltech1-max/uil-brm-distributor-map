@@ -67,7 +67,7 @@ $('capture').onclick=async()=>{
  const c=canvas.getContext('2d');c.drawImage(video,0,0,w,h);
  const skuParts=[ctx.referenceSku,ctx.sku].filter(Boolean);
  const locationText=geo.latitude!==''?geo.latitude.toFixed(6)+', '+geo.longitude.toFixed(6)+' (±'+Math.round(geo.accuracy)+'m)':'Unavailable';
- const lines=['Shop: '+(ctx.shop||'Not supplied'),'Market: '+(ctx.market||'Not supplied'),'SKU(s): '+(skuParts.join(' | ')||'Not supplied'),'Location: '+locationText];
+ const lines=['Shop: '+(ctx.shop||'Not supplied'),'Market: '+(ctx.market||'Not supplied'),'Competitor Company: '+(ctx.brand||'Not supplied'),'SKU(s): '+(skuParts.join(' | ')||'Not supplied'),'Location: '+locationText];
  const fs=Math.max(13,Math.round(w*.016)), pad=Math.round(fs*.45), lineH=Math.round(fs*1.4), x=pad, y=h-pad-lines.length*lineH;
  c.font='600 '+fs+'px Arial';c.textBaseline='top';c.lineJoin='round';c.lineWidth=Math.max(2,Math.round(fs*.18));c.strokeStyle='rgba(0,0,0,.68)';c.fillStyle='#fff';
  lines.forEach((t,i)=>{const ty=y+i*lineH;c.strokeText(t,x,ty,w-pad*2);c.fillText(t,x,ty,w-pad*2);});
