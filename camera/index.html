@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087f78">
+<title>UIL Market Intelligence | Camera Capture</title>
+<style>
+:root{font-family:Segoe UI,Arial,sans-serif;color:#173047;background:#f2f6f8}
+*{box-sizing:border-box}body{margin:0;padding:18px}.wrap{max-width:720px;margin:0 auto;background:white;border:1px solid #dce6eb;border-radius:18px;overflow:hidden;box-shadow:0 12px 35px #17304718}
+header{background:#087f78;color:white;padding:18px 20px}header small{font-weight:700;letter-spacing:1.3px}h1{font-size:21px;margin:5px 0 0}
+main{padding:18px}.notice{background:#eaf6f4;border:1px solid #cce8e2;border-radius:10px;padding:11px;font-size:13px;line-height:1.5}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.field{background:#f5f8fa;border-radius:9px;padding:9px;min-width:0}.field span{display:block;color:#65798a;font-size:10px;font-weight:800;text-transform:uppercase}.field b{display:block;font-size:13px;overflow-wrap:anywhere;margin-top:3px}
+video,canvas.preview{display:block;width:100%;max-height:58vh;object-fit:contain;background:#101820;border-radius:12px;aspect-ratio:4/3}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}button{border:0;border-radius:9px;padding:12px 15px;font-size:14px;font-weight:750;cursor:pointer;flex:1;min-width:130px;background:#087f78;color:white}button.secondary{background:#e9eff3;color:#244056}button:disabled{opacity:.45;cursor:not-allowed}
+#status{margin-top:12px;font-size:13px;color:#526b7e;min-height:20px}.foot{font-size:11px;color:#6b7d8a;margin-top:15px;line-height:1.5}
+@media(max-width:480px){body{padding:8px}.meta{grid-template-columns:1fr 1fr}main{padding:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><small>UNITED INDUSTRIES LIMITED · ISLAMABAD AREA</small><h1>Market Intelligence — Camera Capture</h1></header>
+<main>
+<div class="notice"><b>Camera-only evidence capture.</b> This page does not provide gallery or file upload. Allow camera and location access when your browser asks.</div>
+<div class="meta">
+ <div class="field"><span>Shop</span><b id="shop">Not supplied</b></div>
+ <div class="field"><span>Employee</span><b id="employee">Not supplied</b></div>
+ <div class="field"><span>Brand / SKU</span><b id="product">Not supplied</b></div>
+ <div class="field"><span>Photo type</span><b id="kind">Evidence photo</b></div>
+</div>
+<video id="video" autoplay playsinline muted></video>
+<canvas id="canvas" class="preview" hidden></canvas>
+<div class="actions">
+ <button id="start">Open Camera</button>
+ <button id="capture" disabled>Capture Photo</button>
+ <button id="retake" class="secondary" hidden>Retake</button>
+ <button id="send" disabled hidden>Use This Photo</button>
+</div>
+<div id="status" role="status">Ready. Press Open Camera to start.</div>
+<div class="foot">The captured image is watermarked with the supplied survey details, capture time and available GPS coordinates. GPS/device time and a visible watermark are evidence aids, not tamper-proof verification.</div>
+</main></div>
+<script>
+(function(){
+'use strict';
+const qs=new URLSearchParams(location.search);
+const ctx={shop:qs.get('shop')||'',employee:qs.get('employee')||'',brand:qs.get('brand')||'',sku:qs.get('sku')||'',kind:qs.get('kind')||'evidence',clientPhotoId:qs.get('photoId')||('PHOTO-'+Date.now()+'-'+Math.random().toString(36).slice(2,9))};
+const $=id=>document.getElementById(id), video=$('video'),canvas=$('canvas'),status=$('status');
+$('shop').textContent=ctx.shop||'Not supplied';$('employee').textContent=ctx.employee||'Not supplied';$('product').textContent=[ctx.brand,ctx.sku].filter(Boolean).join(' / ')||'Not supplied';$('kind').textContent=ctx.kind;
+let stream=null,shot=null,geo={latitude:'',longitude:'',accuracy:''};
+function say(s){status.textContent=s}
+function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
+async function gps(){return new Promise(resolve=>{if(!navigator.geolocation)return resolve(geo);navigator.geolocation.getCurrentPosition(p=>{geo={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy};resolve(geo)},()=>resolve(geo),{enableHighAccuracy:true,timeout:10000,maximumAge:0})})}
+$('start').onclick=async()=>{
+ stop();shot=null;canvas.hidden=true;video.hidden=false;$('capture').disabled=true;$('send').hidden=true;$('retake').hidden=true;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('Camera API unavailable. Open this page in a current browser over HTTPS.');return}
+ try{
+  say('Requesting camera permission…');
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(first){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}
+  video.srcObject=stream;await video.play();$('capture').disabled=false;say('Camera ready. Frame the product/rate and capture.');
+ }catch(e){say('Camera could not start: '+e.name+' — '+e.message+'. Check browser site camera permission and close other apps using the camera.')}
+};
+$('capture').onclick=async()=>{
+ if(!stream||!video.videoWidth){say('Camera is not ready.');return}
+ $('capture').disabled=true;say('Getting GPS and preparing watermark…');await gps();
+ const w=video.videoWidth,h=video.videoHeight;canvas.width=w;canvas.height=h;
+ const c=canvas.getContext('2d');c.drawImage(video,0,0,w,h);
+ const lines=[ 'UIL MARKET INTELLIGENCE', 'Shop: '+(ctx.shop||'Not supplied'), 'Employee: '+(ctx.employee||'Not supplied'), 'Brand/SKU: '+([ctx.brand,ctx.sku].filter(Boolean).join(' / ')||'Not supplied'), 'Type: '+ctx.kind, 'Captured: '+new Date().toLocaleString(), 'GPS: '+(geo.latitude!==''?geo.latitude.toFixed(6)+', '+geo.longitude.toFixed(6)+' (±'+Math.round(geo.accuracy)+'m)':'Unavailable') ];
+ const fs=Math.max(14,Math.round(w*.018)), pad=Math.round(fs*.65), lineH=Math.round(fs*1.45), boxH=pad*2+lineH*lines.length;
+ c.fillStyle='rgba(0,25,35,.72)';c.fillRect(0,h-boxH,w,boxH);c.font='bold '+fs+'px Arial';c.fillStyle='#fff';
+ lines.forEach((t,i)=>c.fillText(t,pad,h-boxH+pad+fs+i*lineH, w-pad*2));
+ shot=canvas.toDataURL('image/jpeg',.88);video.hidden=true;canvas.hidden=false;stop();
+ $('retake').hidden=false;$('send').hidden=false;$('send').disabled=false;say('Photo captured and watermarked. Review it, then select Use This Photo.');
+};
+$('retake').onclick=()=>{$('start').click()};
+$('send').onclick=()=>{
+ if(!shot){say('Capture a photo first.');return}
+ if(!window.opener||window.opener.closed){say('This camera page was not opened by the Market Intelligence app. Return to the app and launch camera from its capture button.');return}
+ const payload={type:'UIL_CAMERA_CAPTURE',clientPhotoId:ctx.clientPhotoId,kind:ctx.kind,shopName:ctx.shop,employeeName:ctx.employee,brand:ctx.brand,sku:ctx.sku,capturedAt:new Date().toISOString(),latitude:geo.latitude,longitude:geo.longitude,accuracy:geo.accuracy,mimeType:'image/jpeg',base64:shot.split(',')[1]};
+ window.opener.postMessage(payload,'*');$('send').disabled=true;say('Photo sent to the Market Intelligence app. Waiting for upload confirmation…');
+};
+window.addEventListener('message',e=>{
+ if(e.source!==window.opener)return;
+ if(e.data&&e.data.type==='UIL_CAMERA_UPLOAD_RESULT'){
+  if(e.data.success){say('Photo uploaded successfully to the evidence folder. You may close this tab.');setTimeout(()=>window.close(),900)}
+  else{$('send').disabled=false;say('Upload failed: '+(e.data.message||'Unknown error')+'. You can retry Use This Photo.')}
+ }
+});
+window.addEventListener('pagehide',stop);
+})();
+</script>
+</body></html>
