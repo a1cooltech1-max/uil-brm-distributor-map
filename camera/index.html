@@ -82,7 +82,7 @@ $('send').onclick=()=>{
 window.addEventListener('message',e=>{
  if(e.source!==window.opener)return;
  if(e.data&&e.data.type==='UIL_CAMERA_UPLOAD_RESULT'){
-  if(e.data.success){say('Photo uploaded successfully to the evidence folder. You may close this tab.');setTimeout(()=>window.close(),900)}
+  if(e.data.success){say(e.data.message||'Photo received by the app and saved in its local draft. It will upload to Drive when the submission syncs. You may close this tab.');setTimeout(()=>window.close(),1200)}
   else{$('send').disabled=false;say('Upload failed: '+(e.data.message||'Unknown error')+'. You can retry Use This Photo.')}
  }
 });
