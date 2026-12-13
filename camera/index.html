@@ -43,7 +43,7 @@ video,canvas.preview{display:block;width:100%;max-height:58vh;object-fit:contain
 (function(){
 'use strict';
 const qs=new URLSearchParams(location.search);
-const ctx={shop:qs.get('shop')||'',employee:qs.get('employee')||'',brand:qs.get('brand')||'',sku:qs.get('sku')||'',kind:qs.get('kind')||'evidence',clientPhotoId:qs.get('photoId')||('PHOTO-'+Date.now()+'-'+Math.random().toString(36).slice(2,9))};
+const ctx={shop:qs.get('shop')||'',market:qs.get('market')||'',employee:qs.get('employee')||'',brand:qs.get('brand')||'',sku:qs.get('sku')||'',referenceSku:qs.get('referenceSku')||'',kind:qs.get('kind')||'evidence',clientPhotoId:qs.get('photoId')||('PHOTO-'+Date.now()+'-'+Math.random().toString(36).slice(2,9))};
 const $=id=>document.getElementById(id), video=$('video'),canvas=$('canvas'),status=$('status');
 $('shop').textContent=ctx.shop||'Not supplied';$('employee').textContent=ctx.employee||'Not supplied';$('product').textContent=[ctx.brand,ctx.sku].filter(Boolean).join(' / ')||'Not supplied';$('kind').textContent=ctx.kind;
 let stream=null,shot=null,geo={latitude:'',longitude:'',accuracy:''};
@@ -65,10 +65,12 @@ $('capture').onclick=async()=>{
  $('capture').disabled=true;say('Getting GPS and preparing watermark…');await gps();
  const w=video.videoWidth,h=video.videoHeight;canvas.width=w;canvas.height=h;
  const c=canvas.getContext('2d');c.drawImage(video,0,0,w,h);
- const lines=[ 'UIL MARKET INTELLIGENCE', 'Shop: '+(ctx.shop||'Not supplied'), 'Employee: '+(ctx.employee||'Not supplied'), 'Brand/SKU: '+([ctx.brand,ctx.sku].filter(Boolean).join(' / ')||'Not supplied'), 'Type: '+ctx.kind, 'Captured: '+new Date().toLocaleString(), 'GPS: '+(geo.latitude!==''?geo.latitude.toFixed(6)+', '+geo.longitude.toFixed(6)+' (±'+Math.round(geo.accuracy)+'m)':'Unavailable') ];
- const fs=Math.max(14,Math.round(w*.018)), pad=Math.round(fs*.65), lineH=Math.round(fs*1.45), boxH=pad*2+lineH*lines.length;
- c.fillStyle='rgba(0,25,35,.72)';c.fillRect(0,h-boxH,w,boxH);c.font='bold '+fs+'px Arial';c.fillStyle='#fff';
- lines.forEach((t,i)=>c.fillText(t,pad,h-boxH+pad+fs+i*lineH, w-pad*2));
+ const skuParts=[ctx.referenceSku,ctx.sku].filter(Boolean);
+ const locationText=geo.latitude!==''?geo.latitude.toFixed(6)+', '+geo.longitude.toFixed(6)+' (±'+Math.round(geo.accuracy)+'m)':'Unavailable';
+ const lines=['Shop: '+(ctx.shop||'Not supplied'),'Market: '+(ctx.market||'Not supplied'),'SKU(s): '+(skuParts.join(' | ')||'Not supplied'),'Location: '+locationText];
+ const fs=Math.max(13,Math.round(w*.016)), pad=Math.round(fs*.45), lineH=Math.round(fs*1.4), x=pad, y=h-pad-lines.length*lineH;
+ c.font='600 '+fs+'px Arial';c.textBaseline='top';c.lineJoin='round';c.lineWidth=Math.max(2,Math.round(fs*.18));c.strokeStyle='rgba(0,0,0,.68)';c.fillStyle='#fff';
+ lines.forEach((t,i)=>{const ty=y+i*lineH;c.strokeText(t,x,ty,w-pad*2);c.fillText(t,x,ty,w-pad*2);});
  shot=canvas.toDataURL('image/jpeg',.88);video.hidden=true;canvas.hidden=false;stop();
  $('retake').hidden=false;$('send').hidden=false;$('send').disabled=false;say('Photo captured and watermarked. Review it, then select Use This Photo.');
 };
@@ -76,7 +78,7 @@ $('retake').onclick=()=>{$('start').click()};
 $('send').onclick=()=>{
  if(!shot){say('Capture a photo first.');return}
  if(!window.opener||window.opener.closed){say('This camera page was not opened by the Market Intelligence app. Return to the app and launch camera from its capture button.');return}
- const payload={type:'UIL_CAMERA_CAPTURE',clientPhotoId:ctx.clientPhotoId,kind:ctx.kind,shopName:ctx.shop,employeeName:ctx.employee,brand:ctx.brand,sku:ctx.sku,capturedAt:new Date().toISOString(),latitude:geo.latitude,longitude:geo.longitude,accuracy:geo.accuracy,mimeType:'image/jpeg',base64:shot.split(',')[1]};
+ const payload={type:'UIL_CAMERA_CAPTURE',clientPhotoId:ctx.clientPhotoId,kind:ctx.kind,shopName:ctx.shop,marketName:ctx.market,referenceSku:ctx.referenceSku,employeeName:ctx.employee,brand:ctx.brand,sku:ctx.sku,capturedAt:new Date().toISOString(),latitude:geo.latitude,longitude:geo.longitude,accuracy:geo.accuracy,mimeType:'image/jpeg',base64:shot.split(',')[1]};
  window.opener.postMessage(payload,'*');$('send').disabled=true;say('Photo sent to the Market Intelligence app. Waiting for upload confirmation…');
 };
 window.addEventListener('message',e=>{
